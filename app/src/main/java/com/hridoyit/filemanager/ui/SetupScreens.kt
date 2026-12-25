@@ -221,7 +221,7 @@ private fun ThemePreview(modifier: Modifier) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(stringResource(R.string.app_name), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
             Box(Modifier.padding(top = 2.dp).fillMaxWidth().height(116.dp)) {
-                FolderCard(Modifier.matchParentSize())
+                SmallFolder(Modifier.matchParentSize())
                 Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                     Box(Modifier.fillMaxWidth(0.55f).height(9.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF4A3208)))
                 }
