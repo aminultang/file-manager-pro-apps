@@ -180,14 +180,15 @@ def sd_card_work():
     tap("Move")
     tap(MAIN)
     tap("SD card", 2)
+    tap("Documents", 2)
     tap("এখানে রাখুন (1টি)", 4)
     shot("42-on-sd")
-    expect(f"{card}/Land deed.pdf")
+    expect(f"{card}/Documents/Land deed.pdf")
     expect("/sdcard/Download/Land deed.pdf", there=False)
     hold("Land deed.pdf")
     tap("Delete")
     tap("Delete", 3)
-    expect(f"{card}/Land deed.pdf", there=False)
+    expect(f"{card}/Documents/Land deed.pdf", there=False)
 
 
 def shot(name):
