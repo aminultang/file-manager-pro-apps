@@ -78,6 +78,8 @@ object Images {
         if (!bitmap.hasAlpha()) return bitmap
         val result = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
         Canvas(result).apply { drawColor(Color.WHITE); drawBitmap(bitmap, 0f, 0f, null) }
+        // Otherwise a PDF gets a useless transparency layer as well.
+        result.setHasAlpha(false)
         return result
     }
 

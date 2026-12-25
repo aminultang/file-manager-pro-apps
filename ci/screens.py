@@ -26,7 +26,7 @@ def nodes():
         shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true")
         xml = shell("cat /sdcard/ui.xml 2>/dev/null || true")
         if "<node" in xml:
-            return xml
+            return xml.replace("&#176;", "°")
         time.sleep(1)
     return ""
 
@@ -109,7 +109,7 @@ def check(name, work):
     try:
         work()
         print("passed:", name)
-    except SystemExit as problem:
+    except (SystemExit, subprocess.CalledProcessError) as problem:
         shot(f"error-{name}")
         print("FAILED:", name, problem)
         FAILED.append(f"{name}: {problem}")
@@ -120,7 +120,7 @@ def seek(label, wait=1.5, last=False):
     for _ in range(6):
         if find(label, last):
             return tap(label, wait, last)
-        shell("input swipe 540 1500 540 800 300")
+        shell("input swipe 25 1500 25 800 300")
         time.sleep(1)
     tap(label, wait, last)
 
@@ -135,7 +135,13 @@ def write(label, text, last=False):
 def tool(name, *files, section=None):
     tap("Tools", 2)
     if section:
-        seek(section)
+        for _ in range(5):
+            if find(section):
+                break
+            shell("input swipe 60 1500 60 900 300")
+            time.sleep(1)
+        if not find(name):
+            tap(section, 2)
     seek(name, 3)
     for file in files:
         tap(file, 0.7)
@@ -387,14 +393,14 @@ def tools_work():
         shot("68-videos")
         tap("clip.mp4", 3)
         shot("69-player")
-        size = re.search(r"mCurrentAppOrientation|orientation=(\d)", shell("dumpsys window displays | grep -i 'mCurrentRotation\\|orientation='"))
+        size = re.search(r"mCurrentAppOrientation|orientation=(\d)", shell("dumpsys window displays | grep -i 'mCurrentRotation\\|orientation=' || true"))
         print("screen:", size and size.group(0))
         back()
         back()
         tap("অডিও", 3, last=True)
         tap("tone.wav", 3)
         shot("70-music")
-        print(shell("dumpsys media_session | grep -A3 filemanager | head -5"))
+        print(shell("dumpsys media_session | grep -A3 filemanager | head -5 || true"))
 
     def apps():
         tap("Apps", 4, last=True)

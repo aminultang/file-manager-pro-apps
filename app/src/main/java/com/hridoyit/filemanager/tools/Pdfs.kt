@@ -189,7 +189,7 @@ class Pdfs(private val context: Context) {
                 val small = if (scale < 1f) {
                     Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).roundToInt(), (bitmap.height * scale).roundToInt(), true)
                 } else bitmap
-                val image = JPEGFactory.createFromImage(document, small, if (strong) 0.5f else 0.7f)
+                val image = JPEGFactory.createFromImage(document, Images.onWhite(small), if (strong) 0.5f else 0.7f)
                 if (image.cosObject.length < thing.cosObject.length) {
                     done += image.cosObject
                     resources.put(name, image)

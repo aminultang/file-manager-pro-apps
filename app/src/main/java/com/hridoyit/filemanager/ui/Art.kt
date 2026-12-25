@@ -60,7 +60,6 @@ fun HomeSky(modifier: Modifier = Modifier) {
         }
         drawPath(sky, Brush.linearGradient(palette.brand, Offset.Zero, Offset(w, h)))
         headerLight(Offset(w - 72.dp.toPx(), 90.dp.toPx()), 92.dp.toPx())
-        cloud(Offset(w * 0.02f, h * 0.36f), 74.dp.toPx())
         cloud(Offset(w * 0.64f, h * 0.25f), 50.dp.toPx())
         stars()
     }
