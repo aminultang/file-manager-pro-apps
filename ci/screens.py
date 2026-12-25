@@ -220,6 +220,9 @@ def main():
     shell("content call --uri content://media --method scan_volume --arg external_primary || true")
     adb("install", "-r", "FileManagerPro.apk")
     adb("logcat", "-c")
+    # The slow emulator's own apps sometimes stop responding; their messages must not cover ours.
+    shell("settings put global hide_error_dialogs 1")
+    shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true")
     start = f"am start -W -n {APP}/.MainActivity"
 
     shell(start)
