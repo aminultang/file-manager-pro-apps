@@ -109,10 +109,10 @@ private fun StorageFolder(summary: StorageSummary?, onClick: () -> Unit) {
         CompositionLocalProvider(LocalContentColor provides FolderInk) {
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 74.dp, bottom = 18.dp)) {
                 Text(stringResource(R.string.free_in_main), fontWeight = FontWeight.SemiBold)
-                Row(verticalAlignment = Alignment.Bottom) {
+                Row {
                     Text(
                         main?.let { formatSize(it.free) } ?: "…",
-                        Modifier.weight(1f),
+                        Modifier.weight(1f).alignByBaseline(),
                         fontSize = 46.sp,
                         lineHeight = 50.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -120,7 +120,7 @@ private fun StorageFolder(summary: StorageSummary?, onClick: () -> Unit) {
                     if (main != null) {
                         Text(
                             "${formatSize(main.used)} / ${formatSize(main.total)}",
-                            Modifier.padding(bottom = 7.dp),
+                            Modifier.alignByBaseline(),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                         )

@@ -55,10 +55,10 @@
     <string name="perm_later">পরে দেব</string>
     <string name="perm_banner">ফাইল দেখতে অনুমতি দিন</string>
     <string name="coming_title">এটা এখনও তৈরি হয়নি</string>
-    <string name="coming_step">এটা ধাপ %1$d-এ যোগ হবে।</string>
+    <string name="coming_step">এটা ধাপ %1$s-এ যোগ হবে।</string>
     <string name="phone_share">ফোন থেকে ফোনে Share</string>
     <string name="phone_share_sub">Internet ছাড়া, QR scan করে</string>
-    <string name="tool_count">%1$dটি</string>
+    <string name="tool_count">%1$sটি</string>
     <string name="sec_pdf">PDF</string>
     <string name="sec_image">ছবি ও QR</string>
     <string name="sec_zip">ZIP ও ফাইল</string>

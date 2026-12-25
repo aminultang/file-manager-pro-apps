@@ -55,10 +55,10 @@
     <string name="perm_later">Later</string>
     <string name="perm_banner">Allow access to see your files</string>
     <string name="coming_title">Not ready yet</string>
-    <string name="coming_step">This will be added in step %1$d.</string>
+    <string name="coming_step">This will be added in step %1$s.</string>
     <string name="phone_share">Phone to Phone Share</string>
     <string name="phone_share_sub">No internet, just scan a QR</string>
-    <string name="tool_count">%1$d</string>
+    <string name="tool_count">%1$s</string>
     <string name="sec_pdf">PDF</string>
     <string name="sec_image">Images and QR</string>
     <string name="sec_zip">ZIP and Files</string>

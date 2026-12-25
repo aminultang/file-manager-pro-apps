@@ -310,7 +310,7 @@ fun ComingScreen(screen: Screen, onBack: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Text(
-                stringResource(R.string.coming_step, screen.step),
+                stringResource(R.string.coming_step, screen.step.toString()),
                 Modifier.padding(top = 6.dp),
                 color = palette.muted,
                 textAlign = TextAlign.Center,

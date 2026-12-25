@@ -161,7 +161,7 @@ private fun SectionCard(section: Section, open: Boolean, onToggle: () -> Unit, o
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(section.title), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        stringResource(R.string.tool_count, section.tools.size),
+                        stringResource(R.string.tool_count, section.tools.size.toString()),
                         Modifier.padding(start = 6.dp),
                         fontSize = 14.sp,
                         color = muted,
