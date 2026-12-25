@@ -102,23 +102,22 @@ private fun DrawScope.stars() {
     }
 }
 
-/** The big yellow folder that holds the storage figures. */
+/** A yellow folder with a sheet looking out: the phone's own storage. */
 @Composable
-fun FolderCard(modifier: Modifier = Modifier) {
+fun SmallFolder(modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
     Canvas(modifier) {
-        val r = 18.dp.toPx()
+        val r = 14.dp.toPx()
         val w = size.width
         val h = size.height
-        val tabTop = 16.dp.toPx()
-        val bodyTop = 36.dp.toPx()
-        val frontTop = 60.dp.toPx()
-        val tab = 110.dp.toPx()
+        val bodyTop = 11.dp.toPx()
+        val frontTop = 24.dp.toPx()
+        val tab = w * 0.38f
         val back = Path().apply {
-            moveTo(0f, tabTop + r)
-            quadraticTo(0f, tabTop, r, tabTop)
-            lineTo(tab, tabTop)
-            cubicTo(tab + 12.dp.toPx(), tabTop, tab + 18.dp.toPx(), bodyTop, tab + 32.dp.toPx(), bodyTop)
+            moveTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+            lineTo(tab, 0f)
+            cubicTo(tab + 8.dp.toPx(), 0f, tab + 10.dp.toPx(), bodyTop, tab + 20.dp.toPx(), bodyTop)
             lineTo(w - r, bodyTop)
             quadraticTo(w, bodyTop, w, bodyTop + r)
             lineTo(w, h - r)
@@ -126,35 +125,63 @@ fun FolderCard(modifier: Modifier = Modifier) {
             close()
         }
         drawPath(back, Brush.verticalGradient(listOf(Color(0xFFF0A30A), Color(0xFFD98900))))
-        paper(Offset(w - 208.dp.toPx(), 6.dp.toPx()), -3f, palette.accent[1].copy(alpha = 0.55f), palette.brand[1])
-        paper(Offset(w - 162.dp.toPx(), 14.dp.toPx()), 4f, Color.White, Color(0xFF9DB4D8))
+        paper(Offset(w - 78.dp.toPx(), 5.dp.toPx()), 4f, Color.White, palette.brand[1])
         drawRoundRect(
             brush = Brush.verticalGradient(
-                0f to Color(0xFFFFE795),
-                0.4f to Color(0xFFFFCB36),
-                1f to Color(0xFFF9AE0B),
-                startY = frontTop,
-                endY = h,
+                0f to Color(0xFFFFE795), 0.4f to Color(0xFFFFCB36), 1f to Color(0xFFF9AE0B),
+                startY = frontTop, endY = h,
             ),
             topLeft = Offset(0f, frontTop),
             size = Size(w, h - frontTop),
             cornerRadius = CornerRadius(r, r),
         )
-        drawLine(Color(0xFFFFF6D0), Offset(r, frontTop + 1.dp.toPx()), Offset(w - r, frontTop + 1.dp.toPx()), 2.dp.toPx())
+    }
+}
+
+/** A memory card with its cut corner and contacts. */
+@Composable
+fun MemoryCard(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val r = 14.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val cut = 26.dp.toPx()
+        val shape = Path().apply {
+            moveTo(0f, r)
+            quadraticTo(0f, 0f, r, 0f)
+            lineTo(w - cut - 4.dp.toPx(), 0f)
+            quadraticTo(w - cut, 0f, w - cut + 4.dp.toPx(), 4.dp.toPx())
+            lineTo(w - 4.dp.toPx(), cut - 4.dp.toPx())
+            quadraticTo(w, cut, w, cut + 5.dp.toPx())
+            lineTo(w, h - r)
+            quadraticTo(w, h, w - r, h)
+            lineTo(r, h)
+            quadraticTo(0f, h, 0f, h - r)
+            close()
+        }
+        drawPath(shape, Brush.linearGradient(listOf(Color(0xFF14877F), Color(0xFF0B5F6B), Color(0xFF0A4454)), Offset.Zero, Offset(w, h)))
+        repeat(5) {
+            drawRoundRect(
+                Color(0xFFFFD978),
+                Offset(14.dp.toPx() + it * 13.dp.toPx(), 8.dp.toPx()),
+                Size(8.dp.toPx(), 16.dp.toPx()),
+                CornerRadius(2.dp.toPx()),
+            )
+        }
     }
 }
 
 private fun DrawScope.paper(at: Offset, degrees: Float, fill: Color, ink: Color) {
-    val paperSize = Size(136.dp.toPx(), 90.dp.toPx())
+    val paperSize = Size(66.dp.toPx(), 50.dp.toPx())
     rotate(degrees, pivot = Offset(at.x + paperSize.width / 2, at.y + paperSize.height / 2)) {
         drawRoundRect(Color.White, at, paperSize, CornerRadius(8.dp.toPx()))
         drawRoundRect(fill, at, paperSize, CornerRadius(8.dp.toPx()))
-        val x = at.x + 16.dp.toPx()
-        listOf(17f to 52f, 29f to 88f).forEach { (y, length) ->
+        val x = at.x + 9.dp.toPx()
+        listOf(8f to 26f, 14f to 44f).forEach { (y, length) ->
             drawRoundRect(
                 ink.copy(alpha = 0.55f),
                 Offset(x, at.y + y.dp.toPx()),
-                Size(length.dp.toPx(), 5.dp.toPx()),
+                Size(length.dp.toPx(), 3.dp.toPx()),
                 CornerRadius(3.dp.toPx()),
             )
         }

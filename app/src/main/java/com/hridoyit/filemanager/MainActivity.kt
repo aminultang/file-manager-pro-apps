@@ -32,6 +32,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +60,9 @@ import com.hridoyit.filemanager.data.FileJobs
 import com.hridoyit.filemanager.data.Prefs
 import com.hridoyit.filemanager.data.StorageRepo
 import com.hridoyit.filemanager.data.StorageSummary
+import com.hridoyit.filemanager.ui.AppsScreen
 import com.hridoyit.filemanager.ui.BinScreen
+import com.hridoyit.filemanager.ui.CleanerScreen
 import com.hridoyit.filemanager.ui.CollectionScreen
 import com.hridoyit.filemanager.ui.ComingScreen
 import com.hridoyit.filemanager.ui.FileManagerTheme
@@ -67,6 +70,7 @@ import com.hridoyit.filemanager.ui.FilesScreen
 import com.hridoyit.filemanager.ui.HomeScreen
 import com.hridoyit.filemanager.ui.LanguageScreen
 import com.hridoyit.filemanager.ui.LineIcon
+import com.hridoyit.filemanager.ui.LocalOpenTool
 import com.hridoyit.filemanager.ui.LocalPalette
 import com.hridoyit.filemanager.ui.MenuDrawer
 import com.hridoyit.filemanager.ui.PageArt
@@ -75,6 +79,8 @@ import com.hridoyit.filemanager.ui.ProgressDialog
 import com.hridoyit.filemanager.ui.Screen
 import com.hridoyit.filemanager.ui.SearchScreen
 import com.hridoyit.filemanager.ui.ThemeScreen
+import com.hridoyit.filemanager.ui.Tool
+import com.hridoyit.filemanager.ui.ToolScreen
 import com.hridoyit.filemanager.ui.ToolsScreen
 import com.hridoyit.filemanager.ui.isDark
 import com.hridoyit.filemanager.ui.paletteOf
@@ -151,6 +157,18 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        var toolName by rememberSaveable { mutableStateOf(Tool.SCAN.name) }
+        val tool = Tool.valueOf(toolName)
+        var toolFiles by remember { mutableStateOf<List<File>>(emptyList()) }
+        // Every opening starts the tool afresh.
+        var toolUse by remember { mutableIntStateOf(0) }
+        fun openTool(wanted: Tool, files: List<File>) {
+            toolName = wanted.name
+            toolFiles = files
+            toolUse++
+            open(Screen.TOOL)
+        }
+
         fun pickLanguage(code: String) {
             prefs.language = code
             language = code
@@ -168,7 +186,7 @@ class MainActivity : ComponentActivity() {
         }
 
         FileManagerTheme(paletteOf(theme, dark)) {
-            Box(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalOpenTool provides ::openTool) { Box(Modifier.fillMaxSize()) {
                 PageArt(Modifier.matchParentSize())
                 when {
                     language == null -> LanguageScreen(null, onBack = null, onPick = ::pickLanguage)
@@ -260,7 +278,7 @@ class MainActivity : ComponentActivity() {
                                             onPick = { openFolder(mainRoot) },
                                         )
                                         Screen.IMAGES, Screen.VIDEOS, Screen.AUDIO, Screen.DOCUMENTS,
-                                        Screen.NEW_FILES, Screen.FAVOURITE,
+                                        Screen.NEW_FILES, Screen.FAVOURITE, Screen.BIG_FILES, Screen.APK_FILES,
                                         -> key(current) {
                                             CollectionScreen(
                                                 screen = current,
@@ -273,6 +291,11 @@ class MainActivity : ComponentActivity() {
                                                 onPick = { openFolder(mainRoot) },
                                             )
                                         }
+                                        Screen.CLEANER -> CleanerScreen(summary, jobs, storage, refresh, ::back, ::open)
+                                        Screen.APPS -> AppsScreen(jobs, refresh, ::back, ::openFolder)
+                                        Screen.TOOL -> key(toolUse) {
+                                            ToolScreen(tool, toolFiles, jobs, storage, ::back, ::openFolder)
+                                        }
                                         Screen.RECYCLE_BIN -> BinScreen(jobs, storage, refresh, ::back)
                                         else -> ComingScreen(current, ::back)
                                     }
@@ -283,7 +306,7 @@ class MainActivity : ComponentActivity() {
                         ProgressDialog(jobs)
                     }
                 }
-            }
+            } }
         }
     }
 
@@ -317,13 +340,14 @@ class MainActivity : ComponentActivity() {
         val NeedsAccess = setOf(
             Screen.FILES, Screen.SEARCH, Screen.IMAGES, Screen.VIDEOS, Screen.AUDIO,
             Screen.DOCUMENTS, Screen.NEW_FILES, Screen.FAVOURITE, Screen.RECYCLE_BIN,
+            Screen.CLEANER, Screen.BIG_FILES, Screen.APK_FILES, Screen.TOOL,
         )
 
         /** The others have a coloured header, and so white signs in the status bar. */
         val PlainHeader = setOf(
             Screen.TOOLS, Screen.THEME, Screen.SEARCH, Screen.RECYCLE_BIN, Screen.CLEANER, Screen.APPS, Screen.VAULT,
             Screen.CLOUD, Screen.TRANSFER, Screen.PHONE_SHARE,
-            Screen.TOOL_STEP_3, Screen.TOOL_STEP_4, Screen.TOOL_STEP_5,
+            Screen.TOOL,
         )
     }
 }

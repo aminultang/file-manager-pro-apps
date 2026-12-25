@@ -16,7 +16,7 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -40,15 +40,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.2.${{ github.run_number }}" FileManagerPro.apk \
+          gh release create "v0.3.${{ github.run_number }}" FileManagerPro.apk \
             --target "$GITHUB_SHA" \
-            --title "File Manager Pro 0.2.${{ github.run_number }}" \
+            --title "File Manager Pro 0.3.${{ github.run_number }}" \
             --notes "$(git log -1 --pretty=%B)"
 
   screens:
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -114,6 +114,7 @@ fun Browser(
     var deleting by remember { mutableStateOf<List<FileItem>?>(null) }
     var details by remember { mutableStateOf<List<FileItem>?>(null) }
     val context = LocalContext.current
+    val openTool = LocalOpenTool.current
 
     BackHandler(enabled = chosen.isNotEmpty()) { marked = emptySet() }
     val toggle = { item: FileItem -> marked = if (item.path in marked) marked - item.path else marked + item.path }
@@ -176,6 +177,18 @@ fun Browser(
                         marked = emptySet()
                     },
                     onDetails = { details = chosen },
+                    tools = buildList {
+                        val extensions = chosen.map { it.file.extension.lowercase() }
+                        if (chosen.size == 1 && extensions.first() in setOf("zip", "rar")) add(Tool.EXTRACT)
+                        if (chosen.size == 1 && extensions.first() in TextFiles) add(Tool.EDITOR)
+                        add(Tool.ZIP)
+                        if (chosen.size > 1) add(Tool.RENAME)
+                    },
+                    onTool = { tool ->
+                        val files = chosen.map { it.file }
+                        marked = emptySet()
+                        openTool(tool, files)
+                    },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -251,6 +264,8 @@ private fun SelectionBar(
     onRename: () -> Unit,
     onStar: () -> Unit,
     onDetails: () -> Unit,
+    tools: List<Tool>,
+    onTool: (Tool) -> Unit,
     modifier: Modifier,
 ) {
     FloatingBar(modifier) {
@@ -263,6 +278,7 @@ private fun SelectionBar(
             Row { BarAction(R.drawable.ic_more, stringResource(R.string.more)) { open = true } }
             Menu(open, { open = false }) {
                 if (canRename) MenuItem(R.drawable.ic_edit, stringResource(R.string.rename)) { open = false; onRename() }
+                tools.forEach { tool -> MenuItem(tool.icon, stringResource(tool.title)) { open = false; onTool(tool) } }
                 MenuItem(R.drawable.ic_star, stringResource(if (starred) R.string.unstar else R.string.star)) { open = false; onStar() }
                 MenuItem(R.drawable.ic_info, stringResource(R.string.details)) { open = false; onDetails() }
             }
@@ -404,7 +420,7 @@ fun Chips(labels: List<Pair<String, Boolean>>, onClick: (Int) -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FileRow(
+fun FileRow(
     item: FileItem,
     marked: Boolean,
     selecting: Boolean,

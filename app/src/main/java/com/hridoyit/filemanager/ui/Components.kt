@@ -116,3 +116,5 @@ fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) 
         Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
+
+fun Modifier.padding16(): Modifier = padding(16.dp)

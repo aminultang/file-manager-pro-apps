@@ -10,6 +10,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Only the text reader comes from here.
+        maven("https://jitpack.io") {
+            content { includeGroupByRegex("cz\\.adaptech.*") }
+        }
     }
 }
 rootProject.name = "FileManagerPro"

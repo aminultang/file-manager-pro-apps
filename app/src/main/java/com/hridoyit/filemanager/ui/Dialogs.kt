@@ -239,7 +239,7 @@ fun ProgressDialog(jobs: FileJobs) {
                     Box(Modifier.fillMaxWidth(progress.fraction).fillMaxHeight().background(palette.brandBrush))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${formatSize(progress.done)} / ${formatSize(progress.total)}", fontWeight = FontWeight.SemiBold)
+                    if (!progress.isShare) Text("${formatSize(progress.done)} / ${formatSize(progress.total)}", fontWeight = FontWeight.SemiBold)
                     Text("${(progress.fraction * 100).toInt()}%", fontWeight = FontWeight.SemiBold)
                 }
             }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,8 +19,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,6 +46,7 @@ import com.hridoyit.filemanager.data.Amount
 import com.hridoyit.filemanager.data.FileKind
 import com.hridoyit.filemanager.data.RecentFile
 import com.hridoyit.filemanager.data.StorageSummary
+import com.hridoyit.filemanager.data.Volume
 import com.hridoyit.filemanager.data.formatSize
 import java.io.File
 
@@ -57,13 +62,13 @@ fun HomeScreen(
     onAskAccess: () -> Unit,
 ) {
     Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        HomeSky(Modifier.fillMaxWidth().height(320.dp))
+        HomeSky(Modifier.fillMaxWidth().height(270.dp))
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 16.dp)) {
             Header(onMenu) { onOpen(Screen.SEARCH) }
-            StorageFolder(summary) { onOpen(Screen.CLEANER) }
+            Storages(summary, onFolder)
             Banner(summary, hasAccess, onAskAccess) { onOpen(Screen.CLEANER) }
             Categories(summary, onOpen)
-            Places(summary, onOpen, onFolder)
+            Places(onOpen)
             if (hasAccess) Recent(summary) { onOpen(Screen.NEW_FILES) }
         }
     }
@@ -92,52 +97,56 @@ private fun Header(onMenu: () -> Unit, onSearch: () -> Unit) {
     }
 }
 
+/** The phone's own storage and the SD card side by side, each with its own look. */
 @Composable
-private fun StorageFolder(summary: StorageSummary?, onClick: () -> Unit) {
+private fun Storages(summary: StorageSummary?, onFolder: (File) -> Unit) {
     val main = summary?.main
-    Box(
-        Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 6.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(role = Role.Button, onClick = onClick),
+    val card = summary?.sdCard
+    Row(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().height(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        FolderCard(Modifier.matchParentSize())
-        CompositionLocalProvider(LocalContentColor provides FolderInk) {
-            Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 74.dp, bottom = 18.dp)) {
-                Text(stringResource(R.string.free_in_main), fontWeight = FontWeight.SemiBold)
-                Row {
-                    Text(
-                        main?.let { formatSize(it.free) } ?: "…",
-                        Modifier.weight(1f).alignByBaseline(),
-                        fontSize = 46.sp,
-                        lineHeight = 50.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                    if (main != null) {
-                        Text(
-                            "${formatSize(main.used)} / ${formatSize(main.total)}",
-                            Modifier.alignByBaseline(),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+        StorageCard(R.string.main_storage, main, true, FolderInk, Modifier.weight(1f)) { main?.let { onFolder(it.path) } }
+        StorageCard(R.string.sd_card, card, summary != null, Color.White, Modifier.weight(1f)) { card?.let { onFolder(it.path) } }
+    }
+}
+
+@Composable
+private fun StorageCard(title: Int, volume: Volume?, known: Boolean, ink: Color, modifier: Modifier, onClick: () -> Unit) {
+    val isMain = title == R.string.main_storage
+    Box(
+        modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = volume != null, role = Role.Button, onClick = onClick),
+    ) {
+        if (isMain) SmallFolder(Modifier.matchParentSize()) else MemoryCard(Modifier.matchParentSize())
+        CompositionLocalProvider(LocalContentColor provides ink) {
+            Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 32.dp, bottom = 14.dp)) {
+                Text(stringResource(title), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (volume == null) {
+                    Text(if (known && !isMain) stringResource(R.string.sd_none) else "…", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                } else {
+                    Text(formatSize(volume.free), fontSize = 25.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    Text(stringResource(R.string.free), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
+                    Box(
+                        Modifier.padding(vertical = 7.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(ink.copy(alpha = 0.22f)),
+                    ) {
+                        Box(Modifier.fillMaxWidth(volume.usedFraction.coerceIn(0f, 1f)).fillMaxHeight().background(ink))
                     }
-                }
-                Spacer(Modifier.height(10.dp))
-                val parts = usageParts(summary)
-                UsageBar(parts, main?.total ?: 0L)
-                if (parts.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Legend(parts)
+                    Text(
+                        "${formatSize(volume.used)} / ${formatSize(volume.total)}",
+                        fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
     }
 }
 
-private class UsagePart(val label: Int, val bytes: Long, val color: Color)
+class UsagePart(val label: Int, val bytes: Long, val color: Color)
 
-private fun usageParts(summary: StorageSummary?): List<UsagePart> {
+fun usageParts(summary: StorageSummary?): List<UsagePart> {
     if (summary == null) return emptyList()
     val media = summary.media
     val known = buildList {
@@ -153,9 +162,9 @@ private fun usageParts(summary: StorageSummary?): List<UsagePart> {
 }
 
 @Composable
-private fun UsageBar(parts: List<UsagePart>, total: Long) {
+fun UsageBar(parts: List<UsagePart>, total: Long) {
     Row(
-        Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFFFF6D6)),
+        Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(8.dp)).background(LocalPalette.current.line),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         val sum = parts.sumOf { it.bytes }
@@ -172,25 +181,8 @@ private fun UsageBar(parts: List<UsagePart>, total: Long) {
 }
 
 @Composable
-private fun Legend(parts: List<UsagePart>) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        parts.forEach { part ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).clip(RoundedCornerShape(3.dp)).background(part.color))
-                    Text(
-                        stringResource(part.label),
-                        Modifier.padding(start = 4.dp),
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                    )
-                }
-                Text(formatSize(part.bytes), fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1)
-            }
-        }
-    }
+fun Dot(color: Color) {
+    Box(Modifier.size(12.dp).clip(RoundedCornerShape(4.dp)).background(color))
 }
 
 @Composable
@@ -276,41 +268,42 @@ private fun Category(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Picture(picture, Modifier.size(60.dp, 48.dp))
-        Text(
+        // Large phone text must not cut the name.
+        BasicText(
             stringResource(screen.title),
-            Modifier.padding(top = 5.dp),
-            fontSize = 15.sp,
-            lineHeight = 19.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
+            Modifier.padding(top = 5.dp, start = 2.dp, end = 2.dp),
+            style = LocalTextStyle.current.copy(
+                color = LocalContentColor.current,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            ),
             maxLines = 1,
+            autoSize = TextAutoSize.StepBased(9.sp, 15.sp, 0.5.sp),
         )
         Text(size, fontSize = 13.sp, lineHeight = 17.sp, color = LocalPalette.current.muted, maxLines = 1)
     }
 }
 
 @Composable
-private fun Places(summary: StorageSummary?, onOpen: (Screen) -> Unit, onFolder: (File) -> Unit) {
-    val card = summary?.sdCard
+private fun Places(onOpen: (Screen) -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val sdText = if (card == null) stringResource(R.string.sd_none) else "${formatSize(card.used)} / ${formatSize(card.total)}"
-        Place(stringResource(R.string.sd_card), sdText, Modifier.weight(1f)) {
-            card?.let { onFolder(it.path) }
-        }
-        Place(stringResource(R.string.google_drive), stringResource(R.string.not_connected), Modifier.weight(1f)) {
-            onOpen(Screen.CLOUD)
-        }
+        Place(R.drawable.ic_star, stringResource(R.string.favourite), Modifier.weight(1f)) { onOpen(Screen.FAVOURITE) }
+        Place(R.drawable.ic_trash, stringResource(R.string.recycle_bin), Modifier.weight(1f)) { onOpen(Screen.RECYCLE_BIN) }
     }
 }
 
 @Composable
-private fun Place(title: String, detail: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.card().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp)) {
-        Text(title, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(detail, fontSize = 13.sp, lineHeight = 17.sp, color = LocalPalette.current.muted, maxLines = 1)
+private fun Place(@DrawableRes icon: Int, title: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.card().clickable(role = Role.Button, onClick = onClick).heightIn(min = 54.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        LineIcon(icon, tint = LocalPalette.current.primary)
+        Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -331,7 +324,7 @@ private fun Recent(summary: StorageSummary?, onAll: () -> Unit) {
                 color = LocalPalette.current.muted,
             )
         }
-        files.take(5).forEach { file -> RecentRow(file) { openFile(context, file) } }
+        files.take(5).forEach { file -> RecentRow(file) { openRecent(context, file) } }
     }
 }
 

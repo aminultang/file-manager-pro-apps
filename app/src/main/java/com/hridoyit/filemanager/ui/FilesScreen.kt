@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,7 +84,7 @@ fun FilesScreen(
     }
     val current = content?.takeIf { it.first == folder }
     val items = if (current == null) null else current.second.orEmpty().filter { filter == null || (!it.isFolder && it.kind == filter) }
-    val context = LocalContext.current
+    val openItem = rememberOpener()
     val mainName = stringResource(R.string.main_storage)
     val cardName = stringResource(R.string.sd_card)
     val rootName = if (root == roots.first()) mainName else cardName
@@ -136,7 +135,7 @@ fun FilesScreen(
                     Chips(kinds.map { stringResource(kindLabel(it)) to (it == filter) }) { filter = kinds[it] }
                 }
             },
-            onOpen = { if (it.isFolder) onFolders(folders + it.path) else openFile(context, it.file) },
+            onOpen = { if (it.isFolder) onFolders(folders + it.path) else openItem(it, items.orEmpty()) },
             onPick = {},
         ) {
             Column(Modifier.align(Alignment.BottomEnd), horizontalAlignment = Alignment.End) {
@@ -250,7 +249,13 @@ fun CollectionScreen(
     val photos = screen == Screen.IMAGES || screen == Screen.VIDEOS
     val favourites = screen == Screen.FAVOURITE
     var grid by remember { mutableStateOf(if (photos) prefs.photoGrid else prefs.grid) }
-    var sort by remember { mutableStateOf(if (favourites) Sort() else Sort(SortBy.DATE, descending = true)) }
+    var sort by remember { mutableStateOf(
+            when (screen) {
+                Screen.FAVOURITE -> Sort()
+                Screen.BIG_FILES -> Sort(SortBy.SIZE, descending = true)
+                else -> Sort(SortBy.DATE, descending = true)
+            },
+        ) }
     var found by remember { mutableStateOf<List<FileItem>?>(null) }
     LaunchedEffect(jobs.changes, refresh) {
         found = when (screen) {
@@ -261,11 +266,13 @@ fun CollectionScreen(
             Screen.FAVOURITE -> withContext(Dispatchers.IO) {
                 prefs.favourites.map(::File).filter { it.exists() }.map(FileOps::item)
             }
+            Screen.APK_FILES -> storage.find(setOf(FileKind.APK), false)
+            Screen.BIG_FILES -> storage.find(emptySet(), false).filter { it.size >= BIG_FILE }
             else -> storage.find(emptySet(), true)
         }
     }
     val items = remember(found, sort) { found?.let { FileOps.sorted(it, sort) } }
-    val context = LocalContext.current
+    val openItem = rememberOpener()
     Browser(
         jobs = jobs,
         prefs = prefs,
@@ -292,7 +299,7 @@ fun CollectionScreen(
                 }
             }
         },
-        onOpen = { if (it.isFolder) onFolder(it.file) else openFile(context, it.file) },
+        onOpen = { if (it.isFolder) onFolder(it.file) else openItem(it, items.orEmpty()) },
         onPick = onPick,
     )
 }
@@ -334,7 +341,7 @@ fun SearchScreen(
         results = found.toList()
     }
 
-    val context = LocalContext.current
+    val openItem = rememberOpener()
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(Unit) { if (text.isEmpty()) focus.requestFocus() }
@@ -398,7 +405,7 @@ fun SearchScreen(
         onOpen = {
             keepSearch()
             focusManager.clearFocus()
-            if (it.isFolder) onFolder(it.file) else openFile(context, it.file)
+            if (it.isFolder) onFolder(it.file) else openItem(it, results.orEmpty())
         },
         onPick = onPick,
     )

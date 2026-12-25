@@ -7,8 +7,14 @@ import android.icu.text.SimpleDateFormat
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import com.hridoyit.filemanager.PlayerActivity
 import com.hridoyit.filemanager.R
+import com.hridoyit.filemanager.data.FileItem
+import com.hridoyit.filemanager.data.FileJobs
+import com.hridoyit.filemanager.data.FileKind
 import com.hridoyit.filemanager.data.RecentFile
 import java.io.File
 import java.util.Date
@@ -20,16 +26,54 @@ private fun uriOf(context: Context, file: File): Uri =
 fun mimeOf(file: File): String =
     MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase(Locale.ROOT)) ?: "*/*"
 
-fun openFile(context: Context, file: File) = start(context, R.string.no_app) {
+private fun openOutside(context: Context, file: File) = start(context, R.string.no_app) {
     Intent(Intent.ACTION_VIEW)
         .setDataAndType(uriOf(context, file), mimeOf(file))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }
 
-fun openFile(context: Context, file: RecentFile) = start(context, R.string.no_app) {
-    Intent(Intent.ACTION_VIEW)
-        .setDataAndType(file.uri, file.mime ?: "*/*")
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+/** Opens files the way they should: videos, music, ZIP and text here, the rest in another app. [among] are its neighbours in the list. */
+@Composable
+fun rememberOpener(): (FileItem, List<FileItem>) -> Unit {
+    val context = LocalContext.current
+    val openTool = LocalOpenTool.current
+    return { item, among ->
+        val extension = item.file.extension.lowercase(Locale.ROOT)
+        when {
+            item.kind == FileKind.VIDEO || item.kind == FileKind.AUDIO -> {
+                val files = among.filter { it.kind == item.kind }.ifEmpty { listOf(item) }
+                PlayerActivity.open(
+                    context,
+                    files.map { Uri.fromFile(it.file) to it.name },
+                    files.indexOfFirst { it.path == item.path }.coerceAtLeast(0),
+                    item.kind == FileKind.AUDIO,
+                )
+            }
+            extension in setOf("zip", "rar") -> openTool(Tool.EXTRACT, listOf(item.file))
+            extension in TextFiles -> openTool(Tool.EDITOR, listOf(item.file))
+            extension in setOf("apks", "xapk", "apkm") -> FileJobs.get(context).install(item.file)
+            else -> openOutside(context, item.file)
+        }
+    }
+}
+
+fun openRecent(context: Context, file: RecentFile) {
+    if (file.kind == FileKind.VIDEO || file.kind == FileKind.AUDIO) {
+        PlayerActivity.open(context, listOf(file.uri to file.name), 0, file.kind == FileKind.AUDIO)
+        return
+    }
+    start(context, R.string.no_app) {
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(file.uri, file.mime ?: "*/*")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+}
+
+fun openLink(context: Context, address: String) =
+    start(context, R.string.no_app) { Intent(Intent.ACTION_VIEW, Uri.parse(address)) }
+
+fun shareText(context: Context, text: String) = start(context, R.string.failed) {
+    Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)
 }
 
 fun shareFiles(context: Context, files: List<File>) = start(context, R.string.failed) {

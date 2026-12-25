@@ -2,6 +2,7 @@ package com.hridoyit.filemanager.data
 
 import android.content.Context
 import android.media.MediaScannerConnection
+import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
@@ -9,6 +10,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.hridoyit.filemanager.R
+import com.hridoyit.filemanager.tools.Apps
+import com.hridoyit.filemanager.tools.ToolException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,7 +23,13 @@ import java.util.concurrent.atomic.AtomicInteger
 
 data class Clipboard(val files: List<File>, val isMove: Boolean)
 
-data class Progress(@StringRes val title: Int, val done: Long, val total: Long) {
+data class Progress(
+    @StringRes val title: Int,
+    val done: Long,
+    val total: Long,
+    /** The numbers are a share of the work, not bytes. */
+    val isShare: Boolean = false,
+) {
     val fraction: Float get() = if (total > 0) (done.toDouble() / total).toFloat().coerceIn(0f, 1f) else 0f
 }
 
@@ -104,6 +113,66 @@ class FileJobs private constructor(private val context: Context) {
         null
     }
 
+    /** Runs a tool that makes new files. */
+    fun make(onMade: (List<File>) -> Unit, work: suspend (Control, (Float) -> Unit) -> List<File>) {
+        var made = emptyList<File>()
+        run(R.string.working, { SHARE }, { if (made.isNotEmpty()) onMade(made) }, isShare = true) { control, touched ->
+            val files = work(control, steps(control))
+            touched += files.flatMap(::filesIn)
+            made = files
+            null
+        }
+    }
+
+    /** Runs something slow that only gives an answer. */
+    fun <T> compute(onDone: (T) -> Unit, work: suspend (Control, (Float) -> Unit) -> T) {
+        var answer: Result<T>? = null
+        run(R.string.working, { SHARE }, { answer?.onSuccess(onDone) }, isShare = true, isChange = false) { control, _ ->
+            answer = Result.success(work(control, steps(control)))
+            null
+        }
+    }
+
+    fun renameAll(files: List<File>, names: List<String>, onMade: (List<File>) -> Unit) =
+        make(onMade) { control, step ->
+            files.mapIndexed { index, file ->
+                control.check()
+                val folder = file.parentFile ?: throw FailedException(file.name)
+                val name = names[index]
+                val target = when {
+                    name == file.name -> file
+                    name.equals(file.name, ignoreCase = true) -> FileOps.rename(file, name)
+                    else -> FileOps.rename(file, FileOps.freeName(folder, name, file.isDirectory).name)
+                }
+                moveStars(file, target)
+                step((index + 1f) / files.size)
+                target
+            }.also { tellGallery(files.map { it.path }) }
+        }
+
+    /** Deletes leftovers at once, without the recycle bin. */
+    fun removeJunk(files: List<File>) = run(R.string.deleting, { 0 }) { control, touched ->
+        files.forEach {
+            control.check()
+            touched += it.path
+            it.deleteRecursively()
+        }
+        text(R.string.deleted_forever, files.size)
+    }
+
+    fun install(file: File) = compute({ _: Unit -> }) { control, step -> Apps.installParts(context, file, control, step) }
+
+    private fun steps(control: Control): (Float) -> Unit {
+        var at = 0L
+        return { share ->
+            val now = (share * SHARE).toLong().coerceAtMost(SHARE)
+            if (now > at) {
+                control.onBytes(now - at)
+                at = now
+            }
+        }
+    }
+
     /** Clears what has been in the recycle bins for 30 days. */
     fun removeOldDeleted() {
         if (!storage.hasAccess()) return
@@ -117,6 +186,8 @@ class FileJobs private constructor(private val context: Context) {
         @StringRes title: Int,
         size: () -> Long,
         after: () -> Unit = {},
+        isShare: Boolean = false,
+        isChange: Boolean = true,
         work: suspend (Control, MutableList<String>) -> String?,
     ) {
         if (progress != null) {
@@ -124,13 +195,13 @@ class FileJobs private constructor(private val context: Context) {
             return
         }
         cancelled.set(false)
-        progress = Progress(title, 0, 0)
+        progress = Progress(title, 0, 0, isShare)
         scope.launch {
             val touched = ArrayList<String>()
             val message = withContext(Dispatchers.IO) {
                 try {
                     val total = size()
-                    progress = Progress(title, 0, total)
+                    progress = Progress(title, 0, total, isShare)
                     var done = 0L
                     var shown = 0L
                     val control = Control(
@@ -139,7 +210,7 @@ class FileJobs private constructor(private val context: Context) {
                             val now = System.currentTimeMillis()
                             if (now - shown > 100) {
                                 shown = now
-                                progress = Progress(title, done, total)
+                                progress = Progress(title, done, total, isShare)
                             }
                         },
                         isCancelled = cancelled::get,
@@ -151,14 +222,19 @@ class FileJobs private constructor(private val context: Context) {
                     text(R.string.inside_itself)
                 } catch (error: FailedException) {
                     context().getString(R.string.failed_name, error.name)
+                } catch (error: ToolException) {
+                    text(error.reason)
+                } catch (_: OutOfMemoryError) {
+                    text(R.string.too_big)
                 } catch (error: Exception) {
+                    Log.w("FileJobs", "failed", error)
                     // Usually a full or removed storage.
                     if (error.message?.contains("ENOSPC") == true) text(R.string.no_space) else text(R.string.failed)
                 }
             }
             tellGallery(touched)
             progress = null
-            changes++
+            if (isChange) changes++
             after()
             message?.let(::say)
         }
@@ -195,6 +271,8 @@ class FileJobs private constructor(private val context: Context) {
     private fun say(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 
     companion object {
+        private const val SHARE = 1000L
+
         @Volatile
         private var instance: FileJobs? = null
 
