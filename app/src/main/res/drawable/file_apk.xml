@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="56dp"
+    android:height="44dp"
+    android:viewportWidth="56"
+    android:viewportHeight="44">
+    <path
+        android:pathData="M14,2L34,2L45,13L45,39C45,39.702 44.815,40.392 44.464,41C44.113,41.608 43.608,42.113 43,42.464C42.392,42.815 41.702,43 41,43L14,43C13.298,43 12.608,42.815 12,42.464C11.392,42.113 10.887,41.608 10.536,41C10.185,40.392 10,39.702 10,39L10,6C10,5.298 10.185,4.608 10.536,4C10.887,3.392 11.392,2.887 12,2.536C12.608,2.185 13.298,2 14,2Z"
+        android:fillColor="#FF2E8550"/>
+    <path
+        android:pathData="M14,2L34,2L45,13L45,39C45,39.702 44.815,40.392 44.464,41C44.113,41.608 43.608,42.113 43,42.464C42.392,42.815 41.702,43 41,43L14,43C13.298,43 12.608,42.815 12,42.464C11.392,42.113 10.887,41.608 10.536,41C10.185,40.392 10,39.702 10,39L10,6C10,5.298 10.185,4.608 10.536,4C10.887,3.392 11.392,2.887 12,2.536C12.608,2.185 13.298,2 14,2Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="10" android:startY="2" android:endX="45" android:endY="43">
+                <item android:offset="0" android:color="#6BFFFFFF"/>
+                <item android:offset="0.45" android:color="#00FFFFFF"/>
+                <item android:offset="1" android:color="#571B0670"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M34,2L34,9C34,9.702 34.185,10.392 34.536,11C34.887,11.608 35.392,12.113 36,12.464C36.608,12.815 37.298,13 38,13L45,13Z"
+        android:fillColor="#99FFFFFF"/>
+    <path
+        android:pathData="M21.32,30.26C21.32,29.165 21.608,28.089 22.156,27.14C22.704,26.191 23.491,25.404 24.44,24.856C25.389,24.308 26.465,24.02 27.56,24.02C28.655,24.02 29.731,24.308 30.68,24.856C31.629,25.404 32.416,26.191 32.964,27.14C33.512,28.089 33.8,29.165 33.8,30.26ZM23.66,20.9L25.22,24.02M31.46,20.9L29.9,24.02M25.22,27.53L25.228,27.53M29.9,27.53L29.908,27.53"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.872"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+</vector>
