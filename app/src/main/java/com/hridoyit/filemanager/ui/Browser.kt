@@ -74,8 +74,6 @@ import com.hridoyit.filemanager.data.SortBy
 import com.hridoyit.filemanager.data.Thumbs
 import com.hridoyit.filemanager.data.formatSize
 
-private val BarColor = Color(0xFF071B55)
-
 /** The gradient bar on top of every list of files. */
 @Composable
 fun FileHeader(title: String, onBack: () -> Unit, below: @Composable () -> Unit = {}, actions: @Composable RowScope.() -> Unit) {
@@ -281,9 +279,9 @@ fun FloatingBar(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
             modifier
                 .padding(12.dp)
                 .fillMaxWidth()
-                .shadow(10.dp, shape)
+                .shadow(10.dp, shape, clip = false)
+                .background(if (palette.isDark) palette.brand[1] else palette.text, shape)
                 .clip(shape)
-                .background(if (palette.isDark) palette.brand[1] else BarColor)
                 .padding(6.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,

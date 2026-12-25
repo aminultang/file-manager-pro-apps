@@ -160,8 +160,6 @@ def file_work():
     shell(f"am start -n {APP}/.MainActivity")
     time.sleep(2)
     back()
-    back()
-    tap("হোম") if find("হোম") else None
     tap("ছবি", 3, last=True)
     shot("37-images")
     back()

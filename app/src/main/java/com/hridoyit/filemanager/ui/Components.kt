@@ -81,21 +81,23 @@ fun TopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -
 fun Modifier.card(radius: Dp = 16.dp): Modifier {
     val palette = LocalPalette.current
     val shape = RoundedCornerShape(radius)
-    return shadow(if (palette.isDark) 0.dp else 5.dp, shape, ambientColor = palette.primary, spotColor = palette.primary)
+    // The fill draws its own round corners; clip alone sometimes loses them when a screen is swapped.
+    return shadow(if (palette.isDark) 0.dp else 5.dp, shape, false, palette.primary, palette.primary)
+        .background(palette.card, shape)
         .clip(shape)
-        .background(palette.card)
 }
 
 /** A gradient with a light sheen along the top, so that it looks glossy. */
 fun Modifier.glossy(brush: Brush, shape: Shape, sheen: Float = 0.3f): Modifier = this
-    .clip(shape)
-    .background(brush)
+    .background(brush, shape)
     .background(
         Brush.verticalGradient(
             0f to Color.White.copy(alpha = sheen),
             0.55f to Color.White.copy(alpha = 0f),
         ),
+        shape,
     )
+    .clip(shape)
 
 @Composable
 fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
