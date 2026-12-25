@@ -135,13 +135,13 @@ def write(label, text, last=False):
 def tool(name, *files, section=None):
     tap("Tools", 2)
     if section:
-        for _ in range(5):
-            if find(section):
+        closed = {"ZIP ও ফাইল": "ZIP, Rename, Editor, Duplicate", "ভিডিও ও অডিও": "Edit, শব্দ বের করা, Player"}[section]
+        for _ in range(3):
+            if find(closed):
+                tap(closed, 2)
                 break
-            shell("input swipe 60 1500 60 900 300")
+            shell("input swipe 25 1500 25 900 300")
             time.sleep(1)
-        if not find(name):
-            tap(section, 2)
     seek(name, 3)
     for file in files:
         tap(file, 0.7)
@@ -369,12 +369,12 @@ def tools_work():
         tool("Video edit", "clip.mp4", section="ভিডিও ও অডিও")
         time.sleep(2)
         shot("65-video-edit")
-        seek("90°")
-        seek("অন্য শব্দ", 3)
-        tap("tone.wav", 2)
-        seek("480p")
+        # The player keeps the screen busy, so that labels cannot be read here: 90°, other sound, tone.wav, 480p, save.
+        shell("input tap 249 1811; sleep 2; input tap 707 2068; sleep 5")
+        shot("65b-sound")
+        shell("input tap 540 530; sleep 3; input swipe 25 1500 25 500 300; sleep 2; input tap 643 2044; sleep 2")
         shot("66-video-edit-below")
-        seek("Save")
+        shell("input tap 540 2208")
         wait_for(quote(MOVIES, "clip edited.mp4"), 150)
         time.sleep(3)
         shot("67-video-made")
@@ -405,7 +405,7 @@ def tools_work():
     def apps():
         tap("Apps", 4, last=True)
         shot("71-apps")
-        tap("Calendar" if find("Calendar") else "Clock", 2)
+        tap("Settings", 2)
         shot("72-app")
         tap("APK backup")
         wait_for("'/sdcard/Download/File Manager Pro'/*.apk*", 90)
@@ -413,9 +413,9 @@ def tools_work():
     def cleaner():
         tap("Cleaner", 5)
         shot("73-cleaner")
-        tap("বড় ফাইল", 3)
+        seek("বড় ফাইল", 3)
         back()
-        tap("APK ফাইল", 3)
+        seek("APK ফাইল", 3)
         shot("74-apk-files")
 
     for work in (images_pdf, merge, split, password, compress, sign, nid, ocr, resize, convert, qr, zip_work, rename,

@@ -57,7 +57,8 @@ object Apps {
                 val apk = (listOf(info.sourceDir) + info.splitSourceDirs.orEmpty()).filterNotNull().sumOf { File(it).length() }
                 val full = runCatching {
                     stats?.queryStatsForPackage(info.storageUuid, info.packageName, Process.myUserHandle())
-                        ?.let { it.appBytes + it.dataBytes }
+                        // For apps that came with the phone Android leaves out the APK itself.
+                        ?.let { maxOf(it.appBytes, apk) + it.dataBytes }
                 }.getOrNull()
                 AppItem(
                     packageName = info.packageName,
