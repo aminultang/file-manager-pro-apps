@@ -55,10 +55,22 @@ def back():
     time.sleep(1)
 
 
+def push(source, target):
+    """The shared storage can take a while to appear after the emulator starts."""
+    for attempt in range(20):
+        try:
+            return adb("push", source, target)
+        except subprocess.CalledProcessError:
+            if attempt == 19:
+                raise
+            time.sleep(3)
+
+
 def main():
     pathlib.Path("sample.pdf").write_bytes(b"%PDF-1.4\n" + b"0" * 400_000)
-    shell("screencap -p /sdcard/Pictures/photo.png")
-    adb("push", "sample.pdf", "/sdcard/Download/Land deed.pdf")
+    pathlib.Path("photo.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    push("photo.png", "/sdcard/Download/photo.png")
+    push("sample.pdf", "/sdcard/Download/Land deed.pdf")
     shell("content call --uri content://media --method scan_volume --arg external_primary || true")
     adb("install", "-r", "FileManagerPro.apk")
     adb("logcat", "-c")
