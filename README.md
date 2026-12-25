@@ -8,10 +8,10 @@ Android file manager in Bangla and English, by hridoyit.com.
 ## Steps
 
 1. **Base** – home, menu, 5 themes, dark mode, Bangla / English, APK builds *(done)*
-2. **Files** – browser, copy / move / delete / rename, SD card, search, recycle bin, favourites *(this version)*
-3. **Cleaner and apps** – large files, duplicates, APK backup
-4. **PDF, images, ZIP** – all PDF and image tools, QR, ZIP / RAR
-5. **Vault and media** – PIN, fingerprint, players, video edit, video to MP3
+2. **Files** – browser, copy / move / delete / rename, SD card, search, recycle bin, favourites *(done)*
+3. **Cleaner and apps** – large files, duplicates, APK backup *(done)*
+4. **PDF, images, ZIP** – all PDF and image tools, QR, ZIP / RAR *(done)*
+5. **Media** – players, video edit, sound from video *(done)*; **Vault** – PIN, fingerprint
 6. **Transfer and cloud** – PC, phone to phone, Google Drive, FTP
 7. **Licensed version** – with a hridoyit.com licence key
 
