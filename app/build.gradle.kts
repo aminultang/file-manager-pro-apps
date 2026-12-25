@@ -4,7 +4,6 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val signingFile: String? = System.getenv("SIGNING_KEYSTORE")
 val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
 android {
@@ -16,17 +15,17 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = buildNumber
-        versionName = "0.1.$buildNumber"
+        versionName = "0.2.$buildNumber"
     }
 
+    // A shared key for the owner's own build, so that a new APK installs over the old one.
+    // It proves nothing about who made the APK. Builds for other people need their own secret key.
     signingConfigs {
-        create("app") {
-            if (signingFile != null) {
-                storeFile = file(signingFile)
-                storePassword = System.getenv("SIGNING_PASSWORD")
-                keyAlias = "filemanager"
-                keyPassword = System.getenv("SIGNING_PASSWORD")
-            }
+        create("personal") {
+            storeFile = rootProject.file("keystore/personal.jks")
+            storePassword = "android"
+            keyAlias = "filemanager"
+            keyPassword = "android"
         }
     }
 
@@ -35,7 +34,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (signingFile != null) signingConfigs.getByName("app") else signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("personal")
         }
     }
 

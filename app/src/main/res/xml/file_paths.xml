@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-path name="main" path="." />
+    <!-- SD cards have no name of their own here, so the whole tree is listed. Access is still given file by file. -->
+    <root-path name="storage" path="/storage/" />
+</paths>

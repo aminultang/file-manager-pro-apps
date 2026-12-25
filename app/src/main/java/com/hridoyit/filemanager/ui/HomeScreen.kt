@@ -1,10 +1,5 @@
 package com.hridoyit.filemanager.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.text.format.DateUtils
-import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,6 +43,7 @@ import com.hridoyit.filemanager.data.FileKind
 import com.hridoyit.filemanager.data.RecentFile
 import com.hridoyit.filemanager.data.StorageSummary
 import com.hridoyit.filemanager.data.formatSize
+import java.io.File
 
 private val FolderInk = Color(0xFF2E1D00)
 
@@ -57,6 +53,7 @@ fun HomeScreen(
     hasAccess: Boolean,
     onMenu: () -> Unit,
     onOpen: (Screen) -> Unit,
+    onFolder: (File) -> Unit,
     onAskAccess: () -> Unit,
 ) {
     Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -66,7 +63,7 @@ fun HomeScreen(
             StorageFolder(summary) { onOpen(Screen.CLEANER) }
             Banner(summary, hasAccess, onAskAccess) { onOpen(Screen.CLEANER) }
             Categories(summary, onOpen)
-            Places(summary, onOpen)
+            Places(summary, onOpen, onFolder)
             if (hasAccess) Recent(summary) { onOpen(Screen.NEW_FILES) }
         }
     }
@@ -293,14 +290,16 @@ private fun Category(
 }
 
 @Composable
-private fun Places(summary: StorageSummary?, onOpen: (Screen) -> Unit) {
+private fun Places(summary: StorageSummary?, onOpen: (Screen) -> Unit, onFolder: (File) -> Unit) {
     val card = summary?.sdCard
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val sdText = if (card == null) stringResource(R.string.sd_none) else "${formatSize(card.used)} / ${formatSize(card.total)}"
-        Place(stringResource(R.string.sd_card), sdText, Modifier.weight(1f)) { onOpen(Screen.FILES) }
+        Place(stringResource(R.string.sd_card), sdText, Modifier.weight(1f)) {
+            card?.let { onFolder(it.path) }
+        }
         Place(stringResource(R.string.google_drive), stringResource(R.string.not_connected), Modifier.weight(1f)) {
             onOpen(Screen.CLOUD)
         }
@@ -332,7 +331,7 @@ private fun Recent(summary: StorageSummary?, onAll: () -> Unit) {
                 color = LocalPalette.current.muted,
             )
         }
-        files.take(5).forEach { file -> RecentRow(file) { open(context, file) } }
+        files.take(5).forEach { file -> RecentRow(file) { openFile(context, file) } }
     }
 }
 
@@ -355,7 +354,7 @@ private fun RecentRow(file: RecentFile, onClick: () -> Unit) {
         )
         val context = LocalContext.current
         Text(
-            DateUtils.formatDateTime(context, file.modified, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR),
+            formatDate(context, file.modified),
             Modifier.padding(start = 10.dp),
             fontSize = 13.sp,
             color = muted,
@@ -372,17 +371,4 @@ fun filePicture(kind: FileKind): Int = when (kind) {
     FileKind.ZIP -> R.drawable.file_zip
     FileKind.APK -> R.drawable.file_apk
     FileKind.DOCUMENT, FileKind.OTHER -> R.drawable.file_other
-}
-
-private fun open(context: Context, file: RecentFile) {
-    val intent = Intent(Intent.ACTION_VIEW)
-        .setDataAndType(file.uri, file.mime ?: "*/*")
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show()
-    } catch (_: SecurityException) {
-        Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show()
-    }
 }

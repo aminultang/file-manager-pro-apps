@@ -4,22 +4,28 @@ import java.util.Locale
 
 enum class FileKind { IMAGE, VIDEO, AUDIO, PDF, DOCUMENT, ZIP, APK, OTHER }
 
-private val documentExtensions = setOf(
-    "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "txt", "rtf", "csv", "epub", "md",
-)
-private val archiveExtensions = setOf("zip", "rar", "7z", "tar", "gz", "bz2", "xz", "tgz")
+private val kindByExtension: Map<String, FileKind> = buildMap {
+    fun put(kind: FileKind, vararg extensions: String) = extensions.forEach { put(it, kind) }
+    put(FileKind.APK, "apk", "apks", "xapk", "apkm")
+    put(FileKind.PDF, "pdf")
+    put(FileKind.IMAGE, "jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif", "svg", "dng")
+    put(FileKind.VIDEO, "mp4", "mkv", "3gp", "webm", "avi", "mov", "m4v", "flv", "wmv", "mpg", "mpeg")
+    put(FileKind.AUDIO, "mp3", "m4a", "aac", "ogg", "opus", "wav", "flac", "amr", "mid", "midi", "wma")
+    put(FileKind.ZIP, "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "tgz")
+    put(
+        FileKind.DOCUMENT,
+        "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "txt", "rtf", "csv", "epub", "md",
+    )
+}
 
-/** Decides the kind of a file from its type and name. */
-fun fileKind(name: String, mime: String?): FileKind {
+/** Decides the kind of a file from its name, and from its type when the name says nothing. */
+fun fileKind(name: String, mime: String? = null): FileKind {
     val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-    return when {
-        extension == "apk" || extension == "apks" || extension == "xapk" -> FileKind.APK
-        extension == "pdf" || mime == "application/pdf" -> FileKind.PDF
+    return kindByExtension[extension] ?: when {
+        mime == "application/pdf" -> FileKind.PDF
         mime?.startsWith("image/") == true -> FileKind.IMAGE
         mime?.startsWith("video/") == true -> FileKind.VIDEO
         mime?.startsWith("audio/") == true -> FileKind.AUDIO
-        extension in archiveExtensions -> FileKind.ZIP
-        extension in documentExtensions -> FileKind.DOCUMENT
         else -> FileKind.OTHER
     }
 }

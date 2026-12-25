@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,11 +55,15 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.hridoyit.filemanager.data.FileJobs
 import com.hridoyit.filemanager.data.Prefs
 import com.hridoyit.filemanager.data.StorageRepo
 import com.hridoyit.filemanager.data.StorageSummary
+import com.hridoyit.filemanager.ui.BinScreen
+import com.hridoyit.filemanager.ui.CollectionScreen
 import com.hridoyit.filemanager.ui.ComingScreen
 import com.hridoyit.filemanager.ui.FileManagerTheme
+import com.hridoyit.filemanager.ui.FilesScreen
 import com.hridoyit.filemanager.ui.HomeScreen
 import com.hridoyit.filemanager.ui.LanguageScreen
 import com.hridoyit.filemanager.ui.LineIcon
@@ -65,12 +71,15 @@ import com.hridoyit.filemanager.ui.LocalPalette
 import com.hridoyit.filemanager.ui.MenuDrawer
 import com.hridoyit.filemanager.ui.PageArt
 import com.hridoyit.filemanager.ui.PermissionScreen
+import com.hridoyit.filemanager.ui.ProgressDialog
 import com.hridoyit.filemanager.ui.Screen
+import com.hridoyit.filemanager.ui.SearchScreen
 import com.hridoyit.filemanager.ui.ThemeScreen
 import com.hridoyit.filemanager.ui.ToolsScreen
 import com.hridoyit.filemanager.ui.isDark
 import com.hridoyit.filemanager.ui.paletteOf
 import kotlinx.coroutines.launch
+import java.io.File
 
 class MainActivity : ComponentActivity() {
 
@@ -83,11 +92,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val prefs = Prefs(this)
         val storage = StorageRepo(applicationContext)
-        setContent { App(prefs, storage) }
+        val jobs = FileJobs.get(this)
+        if (savedInstanceState == null) jobs.removeOldDeleted()
+        setContent { App(prefs, storage, jobs) }
     }
 
     @Composable
-    private fun App(prefs: Prefs, storage: StorageRepo) {
+    private fun App(prefs: Prefs, storage: StorageRepo, jobs: FileJobs) {
         var theme by remember { mutableStateOf(prefs.theme) }
         var mode by remember { mutableStateOf(prefs.mode) }
         val dark = mode.isDark()
@@ -95,6 +106,10 @@ class MainActivity : ComponentActivity() {
         // The open screens, oldest first. Names, so that they survive a language change.
         var stack by rememberSaveable { mutableStateOf(listOf(Screen.HOME.name)) }
         val current = Screen.valueOf(stack.last())
+        // The visited folders, the open one last.
+        val mainRoot = remember { Environment.getExternalStorageDirectory() }
+        val roots = remember(summary) { listOfNotNull(mainRoot, summary?.sdCard?.path) }
+        var folders by rememberSaveable { mutableStateOf(listOf(mainRoot.path)) }
         var language by remember { mutableStateOf(prefs.language) }
         var skipped by remember { mutableStateOf(prefs.permissionSkipped) }
         var sections by remember { mutableStateOf(prefs.openSections) }
@@ -106,7 +121,7 @@ class MainActivity : ComponentActivity() {
             hasAccess = storage.hasAccess()
             refresh++
         }
-        LaunchedEffect(refresh) { summary = storage.load() }
+        LaunchedEffect(refresh, jobs.changes) { summary = storage.load() }
 
         val askAccess = rememberAskAccess {
             hasAccess = storage.hasAccess()
@@ -117,7 +132,18 @@ class MainActivity : ComponentActivity() {
             if (stack.size > 1) stack = stack.dropLast(1)
         }
 
+        fun openFolder(folder: File) {
+            folders = listOf(folder.path)
+            stack = stack.filter { it != Screen.FILES.name } + Screen.FILES.name
+        }
+
         fun open(screen: Screen) {
+            if (screen == Screen.DOWNLOADS) {
+                openFolder(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS))
+                return
+            }
+            // A second tap on the Files tab goes back to the top folder.
+            if (screen == Screen.FILES && current == Screen.FILES) folders = listOf(mainRoot.path)
             stack = when (screen) {
                 Screen.HOME -> listOf(Screen.HOME.name)
                 in Tabs -> listOf(Screen.HOME.name, screen.name)
@@ -133,7 +159,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val setup = language == null || (!hasAccess && !skipped)
-        val lightHeader = language == null || (!setup && current in setOf(Screen.HOME, Screen.LANGUAGE))
+        val lightHeader = language == null || (!setup && (hasAccess || current !in NeedsAccess) && current !in PlainHeader)
         SideEffect {
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 isAppearanceLightStatusBars = !dark && !lightHeader
@@ -162,7 +188,15 @@ class MainActivity : ComponentActivity() {
                             drawerState = drawer,
                             gesturesEnabled = current == Screen.HOME || drawer.isOpen,
                             drawerContent = {
-                                MenuDrawer(summary, theme, mode) { screen ->
+                                MenuDrawer(
+                                    summary,
+                                    theme,
+                                    mode,
+                                    onFolder = {
+                                        scope.launch { drawer.close() }
+                                        openFolder(it)
+                                    },
+                                ) { screen ->
                                     scope.launch { drawer.close() }
                                     open(screen)
                                 }
@@ -170,12 +204,15 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Column(Modifier.fillMaxSize()) {
                                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                                    when (current) {
+                                    if (current in NeedsAccess && !hasAccess) {
+                                        PermissionScreen(askAccess, ::back)
+                                    } else when (current) {
                                         Screen.HOME -> HomeScreen(
                                             summary = summary,
                                             hasAccess = hasAccess,
                                             onMenu = { scope.launch { drawer.open() } },
                                             onOpen = ::open,
+                                            onFolder = ::openFolder,
                                             onAskAccess = askAccess,
                                         )
                                         Screen.TOOLS -> ToolsScreen(
@@ -201,12 +238,49 @@ class MainActivity : ComponentActivity() {
                                             onBack = ::back,
                                         )
                                         Screen.LANGUAGE -> LanguageScreen(language, onBack = ::back, onPick = ::pickLanguage)
+                                        Screen.FILES -> FilesScreen(
+                                            jobs = jobs,
+                                            prefs = prefs,
+                                            roots = roots,
+                                            folders = folders,
+                                            refresh = refresh,
+                                            onFolders = { folders = it },
+                                            onLeave = {
+                                                folders = listOf(mainRoot.path)
+                                                back()
+                                            },
+                                            onSearch = { open(Screen.SEARCH) },
+                                        )
+                                        Screen.SEARCH -> SearchScreen(
+                                            jobs = jobs,
+                                            prefs = prefs,
+                                            storage = storage,
+                                            onBack = ::back,
+                                            onFolder = ::openFolder,
+                                            onPick = { openFolder(mainRoot) },
+                                        )
+                                        Screen.IMAGES, Screen.VIDEOS, Screen.AUDIO, Screen.DOCUMENTS,
+                                        Screen.NEW_FILES, Screen.FAVOURITE,
+                                        -> key(current) {
+                                            CollectionScreen(
+                                                screen = current,
+                                                jobs = jobs,
+                                                prefs = prefs,
+                                                storage = storage,
+                                                refresh = refresh,
+                                                onBack = ::back,
+                                                onFolder = ::openFolder,
+                                                onPick = { openFolder(mainRoot) },
+                                            )
+                                        }
+                                        Screen.RECYCLE_BIN -> BinScreen(jobs, storage, refresh, ::back)
                                         else -> ComingScreen(current, ::back)
                                     }
                                 }
                                 if (current == Screen.HOME || current in Tabs) TabBar(current, ::open)
                             }
                         }
+                        ProgressDialog(jobs)
                     }
                 }
             }
@@ -238,6 +312,19 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         val Tabs = setOf(Screen.FILES, Screen.CLEANER, Screen.TOOLS)
+
+        /** These need the permission to see files. */
+        val NeedsAccess = setOf(
+            Screen.FILES, Screen.SEARCH, Screen.IMAGES, Screen.VIDEOS, Screen.AUDIO,
+            Screen.DOCUMENTS, Screen.NEW_FILES, Screen.FAVOURITE, Screen.RECYCLE_BIN,
+        )
+
+        /** The others have a coloured header, and so white signs in the status bar. */
+        val PlainHeader = setOf(
+            Screen.TOOLS, Screen.THEME, Screen.SEARCH, Screen.RECYCLE_BIN, Screen.CLEANER, Screen.APPS, Screen.VAULT,
+            Screen.CLOUD, Screen.TRANSFER, Screen.PHONE_SHARE,
+            Screen.TOOL_STEP_3, Screen.TOOL_STEP_4, Screen.TOOL_STEP_5,
+        )
     }
 }
 

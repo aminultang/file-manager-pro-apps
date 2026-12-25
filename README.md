@@ -7,8 +7,8 @@ Android file manager in Bangla and English, by hridoyit.com.
 
 ## Steps
 
-1. **Base** – home, menu, 5 themes, dark mode, Bangla / English, APK builds *(this version)*
-2. **Files** – browser, copy / move / delete / rename, SD card, search, recycle bin
+1. **Base** – home, menu, 5 themes, dark mode, Bangla / English, APK builds *(done)*
+2. **Files** – browser, copy / move / delete / rename, SD card, search, recycle bin, favourites *(this version)*
 3. **Cleaner and apps** – large files, duplicates, APK backup
 4. **PDF, images, ZIP** – all PDF and image tools, QR, ZIP / RAR
 5. **Vault and media** – PIN, fingerprint, players, video edit, video to MP3
@@ -19,7 +19,7 @@ Android file manager in Bangla and English, by hridoyit.com.
 
 Every push to `main` builds a signed APK on GitHub Actions. To build on a computer: `./gradlew assembleRelease` (JDK 17).
 
-The signing key is kept in the repository secrets `SIGNING_KEYSTORE_BASE64` and `SIGNING_PASSWORD`. It must never be lost or committed: without it, new versions cannot update installed ones.
+`keystore/personal.jks` is a shared key for the owner's own build only. It lets a new APK install over the old one and is not a secret. The licensed version will use its own secret key, which must never be committed.
 
 ## Font
 

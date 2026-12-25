@@ -53,6 +53,23 @@ class StorageRepo(private val context: Context) {
         context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
     }
 
+    /** The top folders of the main storage and, when there is one, the SD card. */
+    fun roots(): List<File> = listOfNotNull(Environment.getExternalStorageDirectory(), sdCard()?.path)
+
+    /** All files of some kinds, or the ones changed in the last seven days; newest first. */
+    suspend fun find(kinds: Set<FileKind>, freshOnly: Boolean): List<FileItem> = withContext(Dispatchers.IO) {
+        val found = ArrayList<FileItem>()
+        val weekAgo = weekAgo()
+        eachMedia { _, file, mime, size, modified ->
+            val kind = fileKind(file.name, mime)
+            val wanted = (kinds.isEmpty() || kind in kinds) && (!freshOnly || modified >= weekAgo)
+            if (wanted && file.exists()) found += FileItem(file, false, size, modified * 1000, kind)
+        }
+        found
+    }
+
+    private fun weekAgo() = System.currentTimeMillis() / 1000 - 7 * 24 * 60 * 60
+
     suspend fun load(): StorageSummary = withContext(Dispatchers.IO) {
         StorageSummary(
             main = mainVolume(),
@@ -95,7 +112,6 @@ class StorageRepo(private val context: Context) {
             }
     }
 
-    @Suppress("DEPRECATION") // DATA is still the only way to know the folder on every Android version.
     private fun media(): MediaSummary {
         var images = Amount()
         var videos = Amount()
@@ -104,10 +120,31 @@ class StorageRepo(private val context: Context) {
         var downloads = Amount()
         var fresh = Amount()
         val recent = ArrayList<RecentFile>()
-        val weekAgo = System.currentTimeMillis() / 1000 - 7 * 24 * 60 * 60
+        val weekAgo = weekAgo()
         val downloadFolder =
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).path + "/"
 
+        eachMedia { uri, file, mime, size, modified ->
+            val kind = fileKind(file.name, mime)
+            when (kind) {
+                FileKind.IMAGE -> images += size
+                FileKind.VIDEO -> videos += size
+                FileKind.AUDIO -> audio += size
+                FileKind.PDF, FileKind.DOCUMENT -> documents += size
+                else -> Unit
+            }
+            if (file.path.startsWith(downloadFolder)) downloads += size
+            if (modified >= weekAgo) fresh += size
+            if (recent.size < RECENT_LIMIT && kind != FileKind.OTHER) {
+                recent += RecentFile(uri, file.name, mime, modified * 1000, kind)
+            }
+        }
+        return MediaSummary(images, videos, audio, documents, downloads, fresh, recent)
+    }
+
+    /** Goes through Android's list of files, newest first. Times are in seconds. */
+    @Suppress("DEPRECATION") // DATA is still the only way to know the folder on every Android version.
+    private inline fun eachMedia(use: (Uri, File, String?, Long, Long) -> Unit) {
         val table = MediaStore.Files.getContentUri("external")
         val columns = arrayOf(
             MediaStore.Files.FileColumns._ID,
@@ -119,29 +156,13 @@ class StorageRepo(private val context: Context) {
         val order = "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
         context.contentResolver.query(table, columns, null, null, order)?.use { rows ->
             while (rows.moveToNext()) {
-                val path = rows.getString(1) ?: continue
+                val file = File(rows.getString(1) ?: continue)
                 val size = rows.getLong(3)
-                val mime = rows.getString(2)
-                val name = path.substringAfterLast('/')
                 // Folders have no size; names starting with a dot are hidden on purpose.
-                if (size <= 0 || name.startsWith(".")) continue
-                val modified = rows.getLong(4)
-                val kind = fileKind(name, mime)
-                when (kind) {
-                    FileKind.IMAGE -> images += size
-                    FileKind.VIDEO -> videos += size
-                    FileKind.AUDIO -> audio += size
-                    FileKind.PDF, FileKind.DOCUMENT -> documents += size
-                    else -> Unit
-                }
-                if (path.startsWith(downloadFolder)) downloads += size
-                if (modified >= weekAgo) fresh += size
-                if (recent.size < RECENT_LIMIT && kind != FileKind.OTHER) {
-                    recent += RecentFile(ContentUris.withAppendedId(table, rows.getLong(0)), name, mime, modified * 1000, kind)
-                }
+                if (size <= 0 || "/." in file.path) continue
+                use(ContentUris.withAppendedId(table, rows.getLong(0)), file, rows.getString(2), size, rows.getLong(4))
             }
         }
-        return MediaSummary(images, videos, audio, documents, downloads, fresh, recent)
     }
 
     private companion object {

@@ -25,20 +25,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare the signing key
-        env:
-          KEY: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEY" ]; then
-            echo "$KEY" | base64 -d > "$RUNNER_TEMP/app.jks"
-            echo "SIGNING_KEYSTORE=$RUNNER_TEMP/app.jks" >> "$GITHUB_ENV"
-          else
-            echo "::warning::No signing key is set. This APK cannot update an app that is already installed."
-          fi
-
       - name: Test and build
-        env:
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: ./gradlew --no-daemon testReleaseUnitTest assembleRelease
 
       - name: Name the APK
@@ -53,9 +40,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v0.1.${{ github.run_number }}" FileManagerPro.apk \
+          gh release create "v0.2.${{ github.run_number }}" FileManagerPro.apk \
             --target "$GITHUB_SHA" \
-            --title "File Manager Pro 0.1.${{ github.run_number }}" \
+            --title "File Manager Pro 0.2.${{ github.run_number }}" \
             --notes "$(git log -1 --pretty=%B)"
 
   screens:

@@ -33,10 +33,11 @@ import androidx.compose.ui.unit.sp
 import com.hridoyit.filemanager.R
 import com.hridoyit.filemanager.data.StorageSummary
 import com.hridoyit.filemanager.data.Volume
+import java.io.File
 import kotlin.math.roundToInt
 
 @Composable
-fun MenuDrawer(summary: StorageSummary?, theme: AppTheme, mode: ThemeMode, onOpen: (Screen) -> Unit) {
+fun MenuDrawer(summary: StorageSummary?, theme: AppTheme, mode: ThemeMode, onFolder: (File) -> Unit, onOpen: (Screen) -> Unit) {
     val palette = LocalPalette.current
     Column(
         Modifier
@@ -73,9 +74,11 @@ fun MenuDrawer(summary: StorageSummary?, theme: AppTheme, mode: ThemeMode, onOpe
             }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(vertical = 8.dp)) {
-            VolumeRow(R.drawable.ic_phone, stringResource(R.string.main_storage), summary?.main) { onOpen(Screen.FILES) }
+            VolumeRow(R.drawable.ic_phone, stringResource(R.string.main_storage), summary?.main) {
+                summary?.let { onFolder(it.main.path) }
+            }
             summary?.sdCard?.let { card ->
-                VolumeRow(R.drawable.ic_server, stringResource(R.string.sd_card), card) { onOpen(Screen.FILES) }
+                VolumeRow(R.drawable.ic_server, stringResource(R.string.sd_card), card) { onFolder(card.path) }
             }
             MenuRow(R.drawable.ic_star, stringResource(R.string.favourite)) { onOpen(Screen.FAVOURITE) }
             MenuRow(R.drawable.ic_clock, stringResource(R.string.recent)) { onOpen(Screen.NEW_FILES) }
