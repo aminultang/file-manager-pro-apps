@@ -108,7 +108,6 @@ class MainActivity : ComponentActivity() {
         val current = Screen.valueOf(stack.last())
         // The visited folders, the open one last.
         val mainRoot = remember { Environment.getExternalStorageDirectory() }
-        val roots = remember(summary) { listOfNotNull(mainRoot, summary?.sdCard?.path) }
         var folders by rememberSaveable { mutableStateOf(listOf(mainRoot.path)) }
         var language by remember { mutableStateOf(prefs.language) }
         var skipped by remember { mutableStateOf(prefs.permissionSkipped) }
@@ -116,6 +115,7 @@ class MainActivity : ComponentActivity() {
 
         var hasAccess by remember { mutableStateOf(storage.hasAccess()) }
         var summary by remember { mutableStateOf<StorageSummary?>(null) }
+        val roots = remember(summary) { listOfNotNull(mainRoot, summary?.sdCard?.path) }
         var refresh by remember { mutableIntStateOf(0) }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
             hasAccess = storage.hasAccess()
